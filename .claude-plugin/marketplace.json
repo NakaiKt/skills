@@ -4,11 +4,19 @@
     "name": "Katsuhiro Nakai",
     "email": "k.nakai.work@gmail.com"
   },
+  "metadata": {
+    "description": "Katsuhiro Nakai's personal Claude Code environment: portable Agent Skills, plus a multi-model development toolkit."
+  },
   "plugins": [
     {
       "name": "nakai-skills",
       "source": "./",
       "description": "Bundled portable Agent Skills. Skills are namespaced as /nakai-skills:<skill-name>."
+    },
+    {
+      "name": "nakai-devkit",
+      "source": "./plugins/devkit",
+      "description": "Global development environment for Claude Code: Opus/Sonnet/Codex orchestration, independent design and code review, and a model policy. Namespaced as /nakai-devkit:<name>."
     }
   ]
 }

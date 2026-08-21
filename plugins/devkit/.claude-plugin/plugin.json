@@ -1,0 +1,11 @@
+{
+  "name": "nakai-devkit",
+  "description": "Personal global Claude Code development environment: multi-model orchestration (Opus / Sonnet / Codex), independent design and code review, and a model policy that survives model releases.",
+  "author": {
+    "name": "Katsuhiro Nakai",
+    "email": "k.nakai.work@gmail.com"
+  },
+  "homepage": "https://github.com/NakaiKt/skills",
+  "repository": "https://github.com/NakaiKt/skills",
+  "keywords": ["orchestration", "review", "codex", "multi-model", "personal"]
+}
