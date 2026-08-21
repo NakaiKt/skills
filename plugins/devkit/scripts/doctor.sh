@@ -11,8 +11,8 @@ note() { printf '      %s\n' "$*"; }
 
 printf '== platform ==\n'
 pass "$(uname -s) $(uname -m)"
-case "$(uname -r)" in
-    *microsoft*|*WSL*) note "WSL detected" ;;
+case "$(uname -r | tr '[:upper:]' '[:lower:]')" in
+    *microsoft*|*wsl*) note "WSL detected" ;;
 esac
 
 printf '\n== claude code ==\n'
@@ -27,14 +27,16 @@ printf '\n== plugins ==\n'
 if command -v claude >/dev/null 2>&1; then
     plugins=$(claude plugin list 2>/dev/null || true)
     for p in nakai-skills nakai-devkit; do
-        if printf '%s' "$plugins" | grep -q "$p"; then
+        # Anchor on the full plugin id: a bare "nakai-skills" also matches the
+        # "nakai-devkit@nakai-skills" line and would report a false PASS.
+        if printf '%s' "$plugins" | grep -q "[> ]$p@"; then
             pass "$p installed"
         else
             fail "$p not installed"
             note "fix: claude plugin marketplace add NakaiKt/skills && claude plugin install $p@nakai-skills"
         fi
     done
-    if printf '%s' "$plugins" | grep -q "codex"; then
+    if printf '%s' "$plugins" | grep -q "[> ]codex@"; then
         pass "codex plugin installed"
     else
         warn "codex plugin not installed - independent second-provider review is unavailable"
@@ -59,7 +61,7 @@ if command -v codex >/dev/null 2>&1; then
     else
         warn "codex model is not pinned in ~/.codex/config.toml"
         note "Codex will use its server-chosen default, which can change or be retired."
-        note "See docs/model-policy.md before choosing a value."
+        note "See https://github.com/NakaiKt/skills/blob/main/docs/model-policy.md before choosing a value."
     fi
     if [ -f "$cfg" ] && grep -Eq '^[[:space:]]*model_reasoning_effort[[:space:]]*=' "$cfg"; then
         pass "codex reasoning effort pinned: $(grep -E '^[[:space:]]*model_reasoning_effort[[:space:]]*=' "$cfg" | head -n 1 | tr -d ' ')"
@@ -85,13 +87,22 @@ if [ -f "$settings" ]; then
 else
     note "no ~/.claude/settings.json - aliases track the newest release in each family."
 fi
-note "This is a choice, not an error. See docs/model-policy.md."
+note "This is a choice, not an error. See https://github.com/NakaiKt/skills/blob/main/docs/model-policy.md"
 
 printf '\n== delegation policy ==\n'
 if [ -f "$HOME/.claude/nakai-devkit-off" ]; then
     warn "policy injection is disabled (~/.claude/nakai-devkit-off exists)"
 else
-    pass "policy injection is on"
+    # Actually run the hook script rather than just checking the off switch, so a
+    # broken policy.sh or a missing policy file is reported instead of assumed fine.
+    here=$(cd "$(dirname "$0")" && pwd)
+    out=$(CLAUDE_PLUGIN_ROOT="$(dirname "$here")" bash "$here/policy.sh" 2>/dev/null | wc -c | tr -d ' ')
+    if [ "${out:-0}" -gt 0 ]; then
+        pass "policy injection is on ($out bytes)"
+    else
+        fail "policy.sh produced no output - the session-start policy is not being injected"
+        note "check that policy/global-policy.md exists in the installed plugin"
+    fi
 fi
 
 exit 0

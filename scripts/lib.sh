@@ -1,6 +1,7 @@
-# Shared helpers for the POSIX-shell scripts in this repository.
-# Sourced, never executed. Keep macOS (bash 3.2 / BSD userland) compatible:
-# no associative arrays, no mapfile, no GNU-only flags.
+# Shared helpers for the shell scripts in this repository. Sourced, never executed.
+# The contract is bash (every caller is #!/usr/bin/env bash; repo_root uses BASH_SOURCE),
+# constrained to what macOS ships: bash 3.2 and BSD userland. So: no associative arrays,
+# no mapfile/readarray, no ${v,,}, no GNU-only flags, no sed -i.
 
 repo_root() {
     # Resolve the repository root from this file's location, following symlinks.
@@ -45,7 +46,11 @@ skill_desc() {
             sub(/^description:[[:space:]]*/, "", rest)
             sub(/\r$/, "", rest)
             if (rest ~ /^[|>][-+]?$/) { inblk = 1; next }
-            gsub(/^["'"'"']|["'"'"']$/, "", rest)
+            # Strip surrounding quotes only when both ends match, so a plain
+            # scalar that merely ends in a quote is left intact.
+            if (length(rest) > 1 && substr(rest, 1, 1) == substr(rest, length(rest), 1) \
+                && (substr(rest, 1, 1) == "\"" || substr(rest, 1, 1) == "'"'"'"))
+                rest = substr(rest, 2, length(rest) - 2)
             out = rest
             next
         }
@@ -60,7 +65,16 @@ skill_desc() {
     ' "$1"
 }
 
-# skill_body <SKILL.md> -> everything after the closing frontmatter delimiter.
+# skill_body <SKILL.md> -> everything after the closing frontmatter delimiter,
+# with leading blank lines and any CR stripped.
 skill_body() {
-    awk 'NR==1 { next } !seen && /^---[[:space:]]*\r?$/ { seen=1; next } seen { print }' "$1"
+    awk '
+        NR==1 { next }
+        !seen && /^---[[:space:]]*\r?$/ { seen=1; next }
+        seen {
+            line = $0; sub(/\r$/, "", line)
+            if (!started) { if (line ~ /^[[:space:]]*$/) next; started = 1 }
+            print line
+        }
+    ' "$1"
 }

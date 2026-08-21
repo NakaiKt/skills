@@ -61,7 +61,7 @@ Opus（オーケストレーター）/ Sonnet（調査・レビュー）/ Codex�
 | `nakai-devkit:code-reviewer` (Sonnet) | コードレビュー |
 | `agent-orchestration` skill | タスクレベル・各フロー・実装契約・裁定手順（必要時のみロード） |
 
-セッション開始時に 18 行の delegation policy が注入される。止めたいときは
+セッション開始時に 20 行弱のの delegation policy が注入される。止めたいときは
 `touch ~/.claude/nakai-devkit-off`。
 
 - [docs/architecture.md](docs/architecture.md) — 全体設計と各フロー
@@ -136,3 +136,13 @@ zip を作ってアップロードする。Claude Code とはスキルが同期�
 `scripts/*.sh` が canonical（macOS / Linux / WSL）。同名の `*.ps1` は後方互換のために
 残してあるが **凍結**しており、今後の変更は `.sh` 側にのみ入れる。Windows では WSL 上で
 使う前提。
+
+既に挙動が違う点（`.sh` の方が安全側）:
+
+| | `.ps1`（凍結） | `.sh`（canonical） |
+|---|---|---|
+| `install-local` の行き先に実ディレクトリがある | 無条件に削除して置き換える | スキップして警告。`--force` で明示的に置き換え |
+| `build-codex` / `build-cursor` が既存の `AGENTS.md` / `.mdc` を見つけた | 上書きする | 自分が生成したものでなければ拒否。`--force` で上書き |
+| `validate` の対象 | `skills/` のみ | `skills/` + `plugins/*/skills/` + agent / command / shell 構文 / JSON |
+
+WSL 上で PowerShell を使う予定が無くなったら `.ps1` は削除してよい。

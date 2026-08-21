@@ -8,6 +8,7 @@
 set -eu
 
 . "$(dirname "$0")/lib.sh"
+usage() { sed -n '2,/^set -eu$/p' "$0" | sed '$d'; exit 0; }
 ROOT=$(repo_root)
 
 project=0; copy=0; force=0; names=""
@@ -16,7 +17,7 @@ for arg in ${1+"$@"}; do
         --project) project=1 ;;
         --copy)    copy=1 ;;
         --force)   force=1 ;;
-        -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+        -h|--help) usage ;;
         -*)        die "unknown option: $arg" ;;
         *)         names="$names $arg" ;;
     esac
@@ -32,6 +33,8 @@ fi
 
 mkdir -p "$target_base"
 
+# Skill names are constrained to [a-z0-9-] by valid_skill_name, so word
+# splitting here is safe; the repo path is always quoted separately.
 for name in $names; do
     src="$ROOT/skills/$name"
     if [ ! -f "$src/SKILL.md" ]; then

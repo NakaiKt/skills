@@ -3,6 +3,7 @@ name: analyst
 description: Repository and codebase analysis on a cheaper model. Use for dependency tracing, impact analysis, requirement verification, and any scoped investigation whose findings the orchestrator will reason from. Returns a short fixed-format report, never file dumps. Prefer the built-in Explore agent for plain "where is X" lookups.
 model: sonnet
 effort: medium
+disallowedTools: Write, Edit, NotebookEdit
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
 maxTurns: 30
 ---

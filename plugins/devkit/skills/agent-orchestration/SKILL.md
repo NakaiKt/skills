@@ -147,6 +147,6 @@ review request.
 
 ## Models
 
-Roles map to model *families*, never to dated model IDs. See `docs/model-policy.md` in the
-`NakaiKt/skills` repository for the current mapping, how to pin it, and what to do when a
-model is added, renamed, or retired.
+Roles map to model *families*, never to dated model IDs. The current mapping, how to pin it,
+and what to do when a model is added, renamed, or retired live in
+<https://github.com/NakaiKt/skills/blob/main/docs/model-policy.md>.

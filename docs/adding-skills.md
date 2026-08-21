@@ -91,6 +91,5 @@ Cursor / Codex への移植の詳細と注意点は [porting-cursor-codex.md](po
 ディレクトリ外（`../`）を参照できない点に注意（共有はシンボリックリンクで）。
 
 **リポジトリ直下に `agents/` や `commands/` を作らないこと。** そこは plugin
-`nakai-skills`（`source: "./"`）のルートなので、置いたものがそちらに取り込まれ、
-zip / Cursor / Codex のビルドにも混ざる。Claude Code 専用のものは
-`plugins/devkit/` 側に置く。
+`nakai-skills`（`source: "./"`）のルートなので、置いたものがそちらに取り込まれる。
+Claude Code 専用のものは `plugins/devkit/` 側に置く。

@@ -15,6 +15,8 @@ mkdir -p "$dist"
 names=${*:-}
 [ -n "$names" ] || names=$(list_skills "$ROOT")
 
+# Skill names are constrained to [a-z0-9-] by valid_skill_name, so word
+# splitting here is safe; the repo path is always quoted separately.
 for name in $names; do
     if [ ! -f "$ROOT/skills/$name/SKILL.md" ]; then
         warn "skip $name: no skills/$name/SKILL.md"

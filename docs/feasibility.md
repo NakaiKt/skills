@@ -31,7 +31,7 @@
 ### Claude Code 側の追加確認事項
 
 - **Model alias の意味**: `opus` / `sonnet` は「その family の最新」を指すエイリアス。日付入り ID を書かずに済む一方、family 内で世代が上がると自動で追従する（＝family 内の価格改定には追従してしまう）。family をまたぐ自動移行は起きない。
-- **Cost guardrail**: `availableModels` / `enforceAvailableModels` は公式ドキュメント上 **managed / policy settings 向け**の機能で、個人環境の `~/.claude/settings.json` に書いても意図通りには効かない（`enforceAvailableModels` は「in managed settings」と明記）。個人環境で確実に効くのは `ANTHROPIC_DEFAULT_OPUS_MODEL` / `ANTHROPIC_DEFAULT_SONNET_MODEL`（alias の解決先そのものを pin する）。`fallbackModel` は可用性の仕組みであってコスト管理ではない。
+- **Cost guardrail**: `enforceAvailableModels` は公式ドキュメントに「**in managed settings**」と明記されており、個人の `~/.claude/settings.json` では効かない。`availableModels` 自体は user / project / local の値も連結される（＝個人 scope でも効く）が、それ **単体では Default オプションを縛れず**、縛るには `enforceAvailableModels` が要る。つまり個人環境ではこの 2 つの組み合わせが成立しないので採用しない。個人環境で確実に効くのは `ANTHROPIC_DEFAULT_OPUS_MODEL` / `ANTHROPIC_DEFAULT_SONNET_MODEL`（alias の解決先そのものを pin する）。`fallbackModel` は可用性の仕組みであってコスト管理ではない。
 - **alias の追従範囲**: alias は allowlist が許す範囲の *family 内最新* に解決される。したがって allowlist だけでは「新しくて高いモデルへの自動移行」を防げない。防ぐには pin が要る。
 - **Plugin update**: `plugin.json` に `version` を **書かない** と解決済み commit SHA がバージョンになり、push するたびに更新扱いになる。`version` を書くと、その文字列を変えるまで更新が届かない。
 - **Marketplace**: 1 リポジトリに複数 plugin を置き、`marketplace.json` の `plugins[].source` に相対パス（`"./plugins/xxx"`）を書ける（Verified: `openai/codex-plugin-cc` がこの構成）。
@@ -101,11 +101,11 @@
 |---|---|---|
 | `codex-companion.mjs` の CLI フラグは公開 API ではない | Codex plugin 更新で壊れる | 直接叩かず `codex:codex-rescue` を使う。`review --model` に依存しない |
 | `disable-model-invocation` の付き方が Codex plugin 側で変わりうる | 自律経路が増減する | `doctor` と docs に現状を明記。増えたら使えばよいだけで、減っても `rescue` 経路は残る |
-| `SessionStart` hook の `timeout` を省くと既定 600000ms で同期実行される | 全リポジトリの起動が最大 10 分止まりうる | `hooks.json` に `timeout: 5` を明示。スクリプトは fail-open |
+| `SessionStart` hook の `timeout` を省くと既定 600 秒（10 分）で同期実行される | 全リポジトリの起動が最大 10 分止まりうる | `hooks.json` に `timeout: 5`（秒）を明示。スクリプトは fail-open |
 | 2 つの plugin が同じ commit SHA をバージョンとして共有する | 片方だけの変更でも両方が更新扱いになる | 実害は cache 更新のみ。`version` を付けると push=配信 が壊れるので付けない |
 | Codex plugin / CLI が未導入のマシンがある | 独立レビューが取れない | soft coupling。`doctor` で検出して警告 |
-| `SessionStart` hook が全リポジトリで毎回走る | 起動遅延・文脈汚染 | hook は POSIX sh + awk のみ、timeout 5s、失敗しても fail-open。注入テキストは 40 行以内。`NAKAI_DEVKIT_POLICY=off` で無効化 |
-| model alias が family 内で自動追従する | 意図しない価格・特性変化 | `availableModels` の許可リスト。変更は明示的な policy 更新として扱う |
+| `SessionStart` hook が全リポジトリで毎回走る | 起動遅延・文脈汚染 | hook は `cat` 相当の bash スクリプト 1 本、`timeout: 5`（秒）、失敗しても fail-open。注入テキストは 20 行弱。`touch ~/.claude/nakai-devkit-off` で無効化（`NAKAI_DEVKIT_POLICY=off` も効くが、GUI 起動では env var が届かないのでファイル方式が正） |
+| model alias が family 内で自動追従する | 意図しない価格・特性変化 | `ANTHROPIC_DEFAULT_OPUS_MODEL` / `_SONNET_MODEL` で alias の解決先を pin する（マシンローカル）。変更は明示的な policy 更新として扱う |
 | Codex の既定モデルがサーバ側で変わる／廃止される | 実装品質・コストが黙って変わる | `~/.codex/config.toml` で pin し、`doctor` で pin 有無を検査 |
 | plugin agent の `model:` を集約できない | モデル方針の変更時に複数ファイルを触る | agent を 3 個に絞り、family alias のみ使う。実 ID は 1 つも書かない |
 | 2 つのレビューが同一 orchestrator 文脈に入る | anchoring bias が完全には消えない | 収集完了まで相互参照させない実行順序＋reconciliation 表で position を分離して記録 |
@@ -131,8 +131,11 @@
 - 両 plugin のバージョンが commit SHA（`d994febe8e10`）になった。
 - `/codex:review` と `/codex:adversarial-review` の frontmatter に
   `disable-model-invocation: true` があること（`rescue.md` には無いこと）。
-- `scripts/*.sh` 全 7 本と devkit の 2 本が bash 構文チェックを通ること、
-  `build-cursor.sh` / `build-codex.sh` が PowerShell 版と同等の出力を出すこと。
+- `scripts/*.sh` 全 7 本と devkit の 2 本が bash 構文チェックを通り、実際に実行できること
+  （`validate` / `install-local`（空白を含むパスを含む）/ `new-skill` / `build-zips` /
+  `build-cursor` / `build-codex` / `doctor` / `policy`）。
+  ※ PowerShell 版との出力比較は **していない**（このコンテナに `pwsh` が無い）。移植は
+  ソースを読んで意図を突き合わせたもので、`install-local` は意図的に挙動を変えている。
 
 **Unverified（この環境では確認できなかった）**
 

@@ -130,8 +130,10 @@ Capability / Coding suitability / Review suitability / Cost / Latency / Stabilit
 
 ## Fallback
 
-- Claude: subagent の `model` が使えない場合、Claude Code は **親セッションのモデルに
-  フォールバックしてリクエストを通す**（失敗させない）。retirement 予定のモデルや自動
+- Claude: subagent の `model` が使えない場合の挙動は値の種類で違う。**family alias**
+  （このリポジトリが使うのはこれだけ）は *その family で許可されている最新* に解決され、
+  親のモデルには落ちない。family alias 以外の値だけが親のモデルへフォールバックする
+  （いずれもリクエストは失敗させない）。retirement 予定のモデルや自動
   remap は起動時に警告が出る。可用性のためにさらに指定したければ `fallbackModel` 設定 /
   `--fallback-model` があるが、これは可用性の仕組みであってコスト管理ではない。
   フォールバック先は必ず **同等以下** のコストのものにする。

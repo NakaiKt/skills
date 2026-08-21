@@ -4,9 +4,11 @@
 set -eu
 
 . "$(dirname "$0")/lib.sh"
+usage() { sed -n '2,/^set -eu$/p' "$0" | sed '$d'; exit 0; }
 ROOT=$(repo_root)
 
 name=${1:-}
+case $name in -h|--help) usage ;; esac
 [ -n "$name" ] || die "usage: scripts/new-skill.sh <skill-name>"
 valid_skill_name "$name" || die "invalid name '$name'. Use lowercase letters, numbers, and single hyphens only."
 

@@ -2,6 +2,8 @@
 description: Review a design with an independent Claude reviewer and an independent Codex reviewer, then reconcile their findings
 argument-hint: "[level 2|3] [what is under review, or a path to the design doc]"
 allowed-tools: Read, Grep, Glob, Bash, Write, Agent, AskUserQuestion
+# Bash is broad on purpose: reviewers run the repository's own checks. The grant
+# clears on your next message.
 ---
 
 Run a two-provider design review of: $ARGUMENTS

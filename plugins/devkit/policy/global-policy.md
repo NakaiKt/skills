@@ -13,4 +13,7 @@
 - **Substantial implementation goes to Codex** via `/codex:rescue`, with a written contract
   (goal, decision, files, constraints, acceptance criteria, tests, out of scope, risks).
   If Codex reports an architecture problem, it comes back here — Codex does not redesign.
+- **Codex is optional.** If `/codex:*` is not available on this machine, do the work here and
+  say once that no second-provider review or implementation was possible. Never present a
+  Claude-only review as an independent one, and never block on Codex.
 - Load the `agent-orchestration` skill for the task levels, the full flows, and the templates.

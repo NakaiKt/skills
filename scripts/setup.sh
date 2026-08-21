@@ -4,19 +4,20 @@
 #
 # Usage: scripts/setup.sh [--dev] [--guardrails]
 #   --dev         also symlink skills/ into ~/.claude/skills for live editing
-#   --guardrails  offer to add the model allow-list to ~/.claude/settings.json
+#   --guardrails  print how to pin the Claude and Codex models (writes nothing)
 set -eu
 
 . "$(dirname "$0")/lib.sh"
+usage() { sed -n '2,/^set -eu$/p' "$0" | sed '$d'; exit 0; }
 ROOT=$(repo_root)
 
 MARKETPLACE=NakaiKt/skills
-dev=0; guardrails=0
+dev=0; guardrails=0; failed=0
 for arg in ${1+"$@"}; do
     case $arg in
         --dev)        dev=1 ;;
         --guardrails) guardrails=1 ;;
-        -h|--help)    sed -n '2,9p' "$0"; exit 0 ;;
+        -h|--help)    usage ;;
         *)            die "unknown option: $arg" ;;
     esac
 done
@@ -24,18 +25,35 @@ done
 command -v claude >/dev/null 2>&1 || die "Claude Code CLI not found. Install it first: https://code.claude.com/docs"
 
 say "== 1. marketplace =="
-claude plugin marketplace add "$MARKETPLACE" 2>&1 | sed 's/^/   /' || \
-    say "   (already added, or add it manually with: claude plugin marketplace add $MARKETPLACE)"
+# Note: `cmd | sed` reports sed's status, so capture first and test the real one.
+if out=$(claude plugin marketplace add "$MARKETPLACE" 2>&1); then
+    printf '%s\n' "$out" | sed 's/^/   /'
+else
+    printf '%s\n' "$out" | sed 's/^/   /'
+    warn "   marketplace add failed; add it manually: claude plugin marketplace add $MARKETPLACE"
+    failed=1
+fi
 
 say "== 2. plugins =="
 # `plugin install` is a no-op when the plugin is already present at this version.
 for p in nakai-skills nakai-devkit; do
-    claude plugin install "$p@nakai-skills" 2>&1 | sed 's/^/   /' || \
+    if out=$(claude plugin install "$p@nakai-skills" 2>&1); then
+        printf '%s\n' "$out" | sed 's/^/   /'
+    else
+        printf '%s\n' "$out" | sed 's/^/   /'
         warn "   could not install $p; run it manually: claude plugin install $p@nakai-skills"
+        failed=1
+    fi
 done
 
 say "== 3. environment check =="
-"$ROOT/plugins/devkit/scripts/doctor.sh" | sed 's/^/   /'
+if out=$("$ROOT/plugins/devkit/scripts/doctor.sh" 2>&1); then
+    printf '%s\n' "$out" | sed 's/^/   /'
+    printf '%s' "$out" | grep -q '^FAIL' && failed=1
+else
+    warn "   doctor.sh did not run cleanly"
+    failed=1
+fi
 
 if [ "$dev" -eq 1 ]; then
     say ""
@@ -63,4 +81,9 @@ if [ "$guardrails" -eq 1 ]; then
 fi
 
 say ""
-say "Done. Restart Claude Code, then run /nakai-devkit:doctor in a session to re-check."
+if [ "$failed" -eq 0 ]; then
+    say "Done. Restart Claude Code, then run /nakai-devkit:doctor in a session to re-check."
+else
+    say "Finished with problems (see the warnings and FAIL lines above)."
+    exit 1
+fi

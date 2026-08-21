@@ -129,7 +129,10 @@ user `~/.claude/agents/`）にある可能性がある。plugin は優先度が�
 **delegation policy が入ってこない**
 ```bash
 ls ~/.claude/nakai-devkit-off      # あると無効化される
-bash ~/.claude/plugins/**/nakai-devkit/scripts/policy.sh   # 直接叩いて出力を見る
+
+# 直接叩いて出力を見る（bash の ** は globstar 無効時に展開されないので find で探す）
+P=$(find ~/.claude/plugins -path '*nakai-devkit*/scripts/policy.sh' | head -1)
+CLAUDE_PLUGIN_ROOT=$(dirname "$(dirname "$P")") bash "$P"
 ```
 セッション内で `/context` を見て、SessionStart hook の出力が入っているか確認する。
 
@@ -144,8 +147,9 @@ bash ~/.claude/plugins/**/nakai-devkit/scripts/policy.sh   # 直接叩いて出�
 
 **モデルが想定と違う**
 `claude --output-format json -p "..."` の `modelUsage` に、実際に課金されたモデルが出る。
-subagent の model が使えない場合は親のモデルにフォールバックする（失敗はしない）ので、
-気づかないうちに Opus で回っていることがある。
+family alias（`sonnet` / `opus`）は「その family の最新」に解決されるので、`model: sonnet`
+の agent が黙って Opus になることはない。親のモデルへ落ちるのは family alias 以外を
+書いた場合だけ。
 
 **secrets**
 `~/.claude/settings.json`、`~/.codex/config.toml`、`~/.codex/auth.json` は

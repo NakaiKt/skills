@@ -3,6 +3,7 @@ name: code-reviewer
 description: Independent Claude-side review of an implementation or diff. Checks correctness, requirement coverage, tests, error handling, and maintainability. Read-only. Use as one half of a two-provider code review, alongside a Codex review.
 model: sonnet
 effort: high
+disallowedTools: Write, Edit, NotebookEdit
 tools: Read, Grep, Glob, Bash
 maxTurns: 40
 ---

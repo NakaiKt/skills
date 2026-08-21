@@ -3,6 +3,7 @@ name: design-reviewer
 description: Independent Claude-side review of a design or architecture proposal, before implementation. Checks fit with requirements, architecture consistency, domain boundaries, abstraction, maintainability, and long-term consequences. Read-only. Use as one half of a two-provider design review, alongside a Codex review.
 model: opus
 effort: high
+disallowedTools: Write, Edit, NotebookEdit
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
 maxTurns: 40
 ---

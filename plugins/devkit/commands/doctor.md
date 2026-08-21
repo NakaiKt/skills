@@ -1,7 +1,7 @@
 ---
 description: Check that this machine's Claude Code and Codex setup is complete and consistent
 argument-hint: ""
-allowed-tools: Bash, Read
+allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh"), Read
 ---
 
 Run the environment check:

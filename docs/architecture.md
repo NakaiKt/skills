@@ -58,11 +58,19 @@ NakaiKt/skills
 
 `skills/` は Claude Code 以外（Claude アプリの zip、Cursor rules、Codex の AGENTS.md）へも
 配る「移植可能なスキル」。一方 devkit の agent / command / hook は Claude Code 固有で、
-他の面では意味を持たない。リポジトリ直下に `agents/` を置くと既存 plugin がそれを取り込み、
-zip / Cursor / Codex のビルドにも混ざる。分ければその混線が起きない。
+他の面では意味を持たない。リポジトリ直下に `agents/` を置くと既存 plugin `nakai-skills` がそれを取り込んでしまう
+（ビルドスクリプトは `skills/` しか読まないのでそちらには混ざらない）。分ければこれが起きない。
 
 代償は「install コマンドが 1 つ増える」だけ。既存の `nakai-skills` plugin は **一切変更して
 いない**ので、今使っているスキルはそのまま動く。
+
+正確に言うと、`nakai-skills` の `source` はリポジトリ全体（`"./"`）なので、その plugin cache
+には `plugins/devkit/` も含めた全ファイルが物理的にコピーされる。分離が効いているのは
+**ロード**（Claude Code が component を探すのは plugin ルート直下の `agents/` などだけなので、
+入れ子の `plugins/devkit/agents/` は読まれない。`claude plugin details nakai-skills` が
+Agents 0 / Hooks 0 と出ることで確認済み）と、**ビルド**（`build-*.sh` は `skills/*/SKILL.md`
+しか読まない）のレイヤー。ディスク上の重複は残るが実害は容量だけで、plugin の `source` から
+サブディレクトリを除外する仕組みは Claude Code に無い。
 
 ## Agent architecture
 
@@ -141,7 +149,7 @@ Design review と同じ形。違いは入力が diff であることと、`--fin
 
 ## Global policy
 
-`SessionStart` hook が 18 行の方針を毎セッションの文脈に入れる。plugin に同梱されるので、
+`SessionStart` hook が 20 行弱のの方針を毎セッションの文脈に入れる。plugin に同梱されるので、
 セットアップ作業ゼロで全マシン・全リポジトリに同じ方針が効き、plugin 更新と同時に更新される。
 
 - 注入されるのは「既定の振る舞いを変える最小限」だけ（L1 はそのままやれ / 雑用を Opus に
@@ -177,8 +185,20 @@ Repository（大量の context）
   親に返るのは最終レポートだけ。
 - analyst には質問を 1 つだけ渡す。2 つあるなら analyst を 2 つ並列に走らせる方が、
   それぞれの context が小さくなる。
-- 常時コストは実測 **約 584 tokens**（`claude plugin details nakai-devkit`）＋ policy 注入分。
-  詳細ルールは skill に逃がしてあるので、使わないセッションでは払わない。
+- 常時コストの実測（`claude plugin details`）:
+
+  | 何 | 常時コスト |
+  |---|---|
+  | `nakai-devkit`（agent 3 + command 3 + skill 1 の description） | 約 **584 tok** |
+  | `nakai-skills`（既存スキル 9 個の description） | 約 **2,421 tok** |
+  | policy 注入（`startup` / `clear` / `compact` ごと） | 約 **250 tok** |
+
+  devkit の詳細ルールは skill 本文に逃がしてあるので、使わないセッションでは払わない。
+  常時コストの大半は実は既存スキル側なので、削るならまずそちらを見る。
+- **最大のコスト要因は devkit の常時コストではなく Opus レビューの実行**。
+  `design-reviewer` は `model: opus` + `effort: high` + `maxTurns: 40` で、Level 3 のフローでは
+  design-review / code-review --final で最大 3 回走る。これは品質のために意図してそう
+  しているが、Level 1・2 に持ち込まないこと。
 - 単純な「どこにあるか」は組み込みの `Explore` agent を使う（自前 agent を通さない）。
 
 ## Cost control
