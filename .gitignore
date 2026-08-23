@@ -4,3 +4,19 @@
 # OS / editor noise
 .DS_Store
 *.swp
+
+# Never commit credentials or machine-local Claude/Codex state
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+.codex/
+auth.json
+
+# Outputs of scripts/*.sh --project run inside this repo. The .claude/skills entries are
+# symlinks holding absolute machine-specific paths and must never be committed.
+/.claude/skills/
+/.cursor/
+/.codex/
+/AGENTS.md

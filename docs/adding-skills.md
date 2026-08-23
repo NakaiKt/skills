@@ -2,9 +2,11 @@
 
 ## 1. 作る
 
-```powershell
-.\scripts\new-skill.ps1 <skill-name>
+```bash
+./scripts/new-skill.sh <skill-name>
 ```
+
+（`scripts/*.sh` が canonical。`scripts/*.ps1` は後方互換のため残しているが凍結。）
 
 `skills/<skill-name>/SKILL.md` が雛形から生成される。`<skill-name>` は
 Agent Skills の命名規則に従うこと:
@@ -37,11 +39,14 @@ skills/<name>/
 
 ## 3. 検証
 
-```powershell
-.\scripts\validate.ps1
+```bash
+./scripts/validate.sh
 ```
 
-`skills-ref`（公式 CLI）が入っていればそれを、無ければ組み込みの簡易チェックを使う。
+`skills/` と `plugins/*/skills/` の全 SKILL.md、devkit の agent / command の frontmatter、
+`scripts/*.sh` の bash 構文、そして `claude plugin validate` による manifest 検証をまとめて
+かける。agent の `model:` に family alias 以外（日付入りモデル ID など）が書かれていたら
+FAIL する — 理由は [model-policy.md](model-policy.md)。
 
 公式 validator を使いたい場合:
 
@@ -54,11 +59,11 @@ skills-ref validate ./skills/<skill-name>
 
 | 面 | コマンド／操作 |
 |---|---|
-| Claude Code (plugin) | push → `/plugin marketplace update nakai-skills` |
-| Claude Code (personal/project) | `.\scripts\install-local.ps1 [<name>]` |
-| Claude アプリ / Web | `.\scripts\build-zips.ps1 [<name>]` → `dist/<name>.zip` をアップロード |
-| Cursor | `.\scripts\build-cursor.ps1 [-Project] [<name>]` → `.cursor/rules/<name>.mdc` |
-| Codex | `.\scripts\build-codex.ps1 [-Project] [<name>]` → `AGENTS.md` (+ `.codex/skills/`) |
+| Claude Code (plugin) | push → `claude plugin marketplace update nakai-skills` |
+| Claude Code (personal/project) | `./scripts/install-local.sh [--project] [<name>]` |
+| Claude アプリ / Web | `./scripts/build-zips.sh [<name>]` → `dist/<name>.zip` をアップロード |
+| Cursor | `./scripts/build-cursor.sh [--project] [<name>]` → `.cursor/rules/<name>.mdc` |
+| Codex | `./scripts/build-codex.sh [--project] [<name>]` → `AGENTS.md` (+ `.codex/skills/`) |
 
 Cursor / Codex への移植の詳細と注意点は [porting-cursor-codex.md](porting-cursor-codex.md)。
 
@@ -68,13 +73,23 @@ Cursor / Codex への移植の詳細と注意点は [porting-cursor-codex.md](po
   バージョンになる。push するたびに `/plugin marketplace update` で最新が届く。
   リリースを明示的に区切りたくなったら `plugin.json` に `version` を追加し、以後は
   変更のたびに手動で上げる運用へ切り替える。
-- **junction 版**: `SKILL.md` の編集がセッションに即反映（本文のみ。`hooks/` 等の
-  構造変更は `/reload-plugins` が必要）。
+- **symlink 版**（`install-local.sh`）: `SKILL.md` の編集がセッションに即反映（本文のみ。
+  `hooks/` 等の構造変更は `/reload-plugins` が必要）。
 - **アプリ版**: zip を作り直して再アップロード（アプリ側に自動更新はない）。
 
-## 複数プラグインに分割したくなったら
+## プラグインを増やしたくなったら
 
-現状は「1 リポジトリ = 1 marketplace = 全スキルを束ねた 1 plugin」。カテゴリ別に
-分けたい場合は `plugins/<plugin-name>/` を作り、それぞれに `.claude-plugin/plugin.json`
-と `skills/` を置き、`marketplace.json` の `plugins[]` に列挙する。プラグインは自分の
+現状は「1 リポジトリ = 1 marketplace = 2 plugin」。
+
+| plugin | source | 中身 |
+|---|---|---|
+| `nakai-skills` | `./` | `skills/` の移植可能なスキル |
+| `nakai-devkit` | `./plugins/devkit` | Claude Code 専用の agent / command / policy |
+
+さらに分けたい場合は `plugins/<plugin-name>/` を作り、`.claude-plugin/plugin.json` と
+`skills/` 等を置き、`marketplace.json` の `plugins[]` に列挙する。プラグインは自分の
 ディレクトリ外（`../`）を参照できない点に注意（共有はシンボリックリンクで）。
+
+**リポジトリ直下に `agents/` や `commands/` を作らないこと。** そこは plugin
+`nakai-skills`（`source: "./"`）のルートなので、置いたものがそちらに取り込まれる。
+Claude Code 専用のものは `plugins/devkit/` 側に置く。

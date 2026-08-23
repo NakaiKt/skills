@@ -18,10 +18,10 @@ Agent Skills は「`description` を見てモデルが該当スキルを選び�
 
 ## Cursor
 
-```powershell
-.\scripts\build-cursor.ps1                 # 全スキル → dist/cursor/.cursor/rules/
-.\scripts\build-cursor.ps1 goal-design     # 個別
-.\scripts\build-cursor.ps1 -Project        # カレントのリポジトリの .cursor/rules/ へ
+```bash
+./scripts/build-cursor.sh                 # 全スキル → dist/cursor/.cursor/rules/
+./scripts/build-cursor.sh goal-design     # 個別
+./scripts/build-cursor.sh --project       # カレントのリポジトリの .cursor/rules/ へ
 ```
 
 - 各スキルは `description` を持ち `alwaysApply: false` の **Agent Requested ルール**になる。
@@ -29,20 +29,24 @@ Agent Skills は「`description` を見てモデルが該当スキルを選び�
 - `references/` は `.cursor/rules/<name>/references/` にコピーし、本文中の相対リンクを
   そのコピー先へ張り替える。エージェントは必要時に自分のツールで開ける。
 - 使うとき: `dist/cursor/.cursor` を対象プロジェクト直下にコピーするか、対象プロジェクトで
-  `-Project` を付けて実行する。
+  `--project` を付けて実行する。
 
 ## Codex
 
-```powershell
-.\scripts\build-codex.ps1                  # 全スキル → dist/codex/AGENTS.md (+ .codex/skills/)
-.\scripts\build-codex.ps1 -Project         # カレントに AGENTS.md と .codex/skills/ を生成
+```bash
+./scripts/build-codex.sh                  # 全スキル → dist/codex/AGENTS.md (+ .codex/skills/)
+./scripts/build-codex.sh --project        # カレントに AGENTS.md と .codex/skills/ を生成
 ```
 
 - Codex には description ベースの選択がないため、`AGENTS.md` は**軽量な索引**にする。
   各スキルの発動条件を1行で並べ、「該当する作業に入ったら該当 SKILL.md 全文を読め」と
   指示する。本体は `.codex/skills/<name>/` にコピーしてポインタを解決可能にする。
 - 使うとき: `dist/codex/AGENTS.md` と `dist/codex/.codex` を対象プロジェクト直下へ置くか、
-  対象プロジェクトで `-Project` を実行する。グローバルに効かせたいなら `~/.codex/AGENTS.md`。
+  対象プロジェクトで `--project` を実行する。グローバルに効かせたいなら `~/.codex/AGENTS.md`。
+
+> ここでいう Codex は「同じスキルを Codex CLI 側でも読ませる」ための移植。Claude Code から
+> Codex に実装やレビューを委譲する話は別で、[architecture.md](architecture.md) と
+> [feasibility.md](feasibility.md) を参照。
 
 ## 注意点
 
@@ -51,6 +55,6 @@ Agent Skills は「`description` を見てモデルが該当スキルを選び�
   `[mcp_servers.*]`）。DB の `data_source_id` は SKILL.md 内に埋め込み済み。
 - **`skill-curator`** はこのリポジトリの `docs/skill-map.md` や `references/` を編集する
   メタスキル。他プロジェクトに単独で移しても十分機能しないので、基本はこのリポジトリ内で使う。
-- 生成物は `dist/`（gitignore 済み）に出る。`-Project` で対象へ置いたファイルは、その
+- 生成物は `dist/`（gitignore 済み）に出る。`--project` で対象へ置いたファイルは、その
   プロジェクト側で管理する。
 - SKILL.md を編集したら再生成する（Claude 版の zip 再アップロードと同じく、生成物に自動同期はない）。

@@ -9,6 +9,11 @@
 
 ---
 
+> **対象範囲**: このファイルが管理するのは `skills/` 配下の**ドメインスキル**だけ。
+> `plugins/devkit/skills/` にある Claude Code の開発環境用スキル（`agent-orchestration`）は
+> 対象外で、[architecture.md](architecture.md) 側で管理する。`skill-curator` は
+> `plugins/` 配下を触らない。
+
 ## 面（プレーン）
 
 | 面 | 目的 | スキル |
